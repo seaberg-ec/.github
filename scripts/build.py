@@ -42,7 +42,7 @@ ASSETS = [
         "access": "Flagship, chartered from Reach Subsea",
         "image": IMG / "jarstein-hero.jpg",
         "focus": (0.58, 0.5),
-        "figures": [("250", "t", "Active heave-compensated crane"), ("1,230", "m²", "Free deck"), ("110", "POB", "Accommodation")],
+        "figures": [("250", "t", "AHC crane, 3,000 m"), ("1,230", "m²", "Free deck"), ("110", "POB", "Accommodation")],
     },
     {
         "name": "Normand Mermaid",
@@ -50,7 +50,7 @@ ASSETS = [
         "access": "Availability secured for Q1 2027",
         "image": IMG / "fleet/normand-mermaid.jpg",
         "focus": (0.52, 0.66),
-        "figures": [("100", "t", "Active heave-compensated crane"), ("765", "m²", "Cargo deck"), ("2", "×", "Work-class ROVs")],
+        "figures": [("100", "t", "AHC crane"), ("765", "m²", "Cargo deck"), ("2", "×", "Work-class ROVs")],
     },
     {
         "name": "150Te OCV",
@@ -87,11 +87,13 @@ PLACES = {
     "filyos": ("Filyos", "Operational base", "41.57°N 32.03°E"),
 }
 
+CAPS_TEXT = "Subsea & Offshore Engineering Construction & Installation Inspection, Maintenance & Repair Offshore Wind Engineering Decommissioning & Recovery Bridging concept to execution with studies, installation analysis and operational planning. Subsea structure installation and light construction, supported by a 250 t active-heave crane. ROV-supported IMR campaigns that keep subsea infrastructure inspected, serviced and online. Cable and foundation support, walk-to-work and survey for offshore wind developments. Safe recovery, recycling and seabed clean-up at the end of an asset's working life."
+
 # ---------------------------------------------------------------- font
 
-ALL_TEXT = json.dumps([ASSETS, VALUES, PLACES], ensure_ascii=False, default=str) + (
+ALL_TEXT = json.dumps([ASSETS, VALUES, PLACES, CAPS_TEXT], ensure_ascii=False, default=str) + (
     "One contract. Every depth. Offshore project integrator Black Sea and Eastern Mediterranean "
-    "FLEET VALUES LOCATIONS The vessel that fits the scope Two offices and an operational base in three countries "
+    "FLEET VALUES LOCATIONS CAPABILITIES What we are capable of Five disciplines. One contract. The vessel, the ROVs, the survey spread and the engineering, held by Seaberg from quay to seabed. Representative render  The vessel that fits the scope Two offices and an operational base in three countries "
     "Head office Flagship Working depth at Sakarya Sakarya gas field 2,163 m Depth 50 200 1,000 3,000 "
     "NOAA ETOPO1 Natural Earth 0123456789 /°.,·×²–:()"
 )
@@ -209,7 +211,7 @@ def write(name, content):
 def hero():
     h = 600
     poster = Image.open(HOOK).convert("RGB")
-    crop_top, crop_bottom, crop_left, crop_right = 0, 3650, 1800, 3000
+    crop_top, crop_bottom, crop_left, crop_right = 0, 3950, 1810, 3060
     split_src = 1728  # the poster's waterline, in source pixels
     hook = poster.crop((crop_left, crop_top, crop_right, crop_bottom))
     hook_h = h
@@ -243,64 +245,212 @@ def hero():
 
 
 # ---------------------------------------------------------------- fleet
-# Below the line, so dense: one asset at a time with its figures, crossfading
-# every five seconds, with a progress bar per asset.
+# The site's lineup: one photo panel per asset, the active one wide. Every
+# five seconds the next panel widens, and its figures show below the lineup.
+
+PANEL_EASE = "0.2 0.7 0.2 1"
+
+
+def smil(attr, keys, values, dur, splines=None, fmt="{:.1f}"):
+    """A looping SMIL animation; SMIL runs inside SVG shown as an image."""
+    vals = ";".join(v if isinstance(v, str) else fmt.format(v) for v in values)
+    kt = ";".join(f"{k:.4f}" for k in keys)
+    spline = f' calcMode="spline" keySplines="{";".join(splines)}"' if splines else ""
+    return f'<animate attributeName="{attr}" dur="{dur}s" repeatCount="indefinite" keyTimes="{kt}" values="{vals}"{spline}/>'
 
 
 def fleet():
-    h = 600
-    n, hold = len(ASSETS), 5
+    h = 640
+    n, hold, tr = len(ASSETS), 5.0, 0.7
     cycle = n * hold
-    px, py, pw, ph = 40, 156, 560, 360
-    tx = 640
-    slides = []
+    lx, ly, lw, lh, gap = 40, 150, W - 80, 300, 8
+    unit = (lw - gap * (n - 1)) / (n - 1 + 2.1)
+
+    def layout(k):
+        widths = [unit * 2.1 if i == k else unit for i in range(n)]
+        xs, x = [], lx
+        for w_ in widths:
+            xs.append(x)
+            x += w_ + gap
+        return xs, widths
+
+    states = [layout(k) for k in range(n)]
+    times, seq = [0.0], [n - 1]
+    for k in range(n):
+        times += [k * hold + tr, (k + 1) * hold]
+        seq += [k, k]
+    keys = [t / cycle for t in times]
+    splines = [PANEL_EASE if j % 2 == 0 else "0 0 1 1" for j in range(len(times) - 1)]
+
+    def anim(attr, fn, fmt="{:.1f}"):
+        return smil(attr, keys, [fn(k) for k in seq], cycle, splines, fmt)
+
+    iw, ih = 420, lh
+    panels, details = "", ""
     for i, a in enumerate(ASSETS):
-        photo = image_b64(cover(a["image"], pw * 2, ph * 2, a["focus"]), quality=74)
-        caption = text(px + 16, py + ph - 16, a["caption"], 12, PAPER, 400, 0.8) if a.get("caption") else ""
-        figs = ""
-        for j, (v, unit, label) in enumerate(a["figures"]):
-            fy = py + 140 + j * 74
-            unit_span = f'<tspan font-size="16" fill-opacity=".62" dx="6">{escape(unit)}</tspan>' if unit else ""
-            figs += (
-                f'<line x1="{tx}" x2="{W - 40}" y1="{fy - 44}" y2="{fy - 44}" stroke="{PAPER}" stroke-opacity=".16"/>'
-                f'<text x="{tx}" y="{fy}" font-size="34" fill="{PAPER}" font-weight="500" letter-spacing="-0.6">{escape(v)}{unit_span}</text>'
-                + text(tx, fy + 20, label, 12, PAPER, 400, 0.5)
-            )
-        slides.append(
-            f'<g class="s" style="animation-delay:{i * hold}s">'
-            f'<image x="{px}" y="{py}" width="{pw}" height="{ph}" href="{photo}"/>'
+        photo = image_b64(cover(a["image"], iw * 2, ih * 2, a["focus"]), quality=74)
+        px = lambda k, i=i: states[k][0][i]
+        pw = lambda k, i=i: states[k][1][i]
+        active = lambda k, i=i: 1 if k == i else 0
+        x0 = px(n - 1)
+        caption = (
+            f'<text x="{x0 + 16:.1f}" y="{ly + 26}" font-size="11" fill="{PAPER}" fill-opacity=".7">{escape(a["caption"])}'
+            + anim("x", lambda k: px(k) + 16)
+            + anim("opacity", active, "{}")
+            + "</text>"
+            if a.get("caption")
+            else ""
+        )
+        panels += (
+            f'<clipPath id="c{i}"><rect x="{x0:.1f}" y="{ly}" width="{pw(n - 1):.1f}" height="{lh}">'
+            + anim("x", px) + anim("width", pw)
+            + f'</rect></clipPath><g clip-path="url(#c{i})">'
+            f'<rect x="{lx}" y="{ly}" width="{lw}" height="{lh}" fill="#0B0D12"/>'
+            f'<image x="{x0 + (pw(n - 1) - iw) / 2:.1f}" y="{ly}" width="{iw}" height="{ih}" href="{photo}">'
+            + anim("x", lambda k: px(k) + (pw(k) - iw) / 2)
+            + "</image>"
+            f'<rect x="{lx}" y="{ly}" width="{lw}" height="{lh}" fill="url(#shade)"/>'
             + caption
+            + f'<text x="{x0 + 16:.1f}" y="{ly + lh - 62}" font-size="11" fill="{PAPER}" fill-opacity=".55" letter-spacing="1.2">{i + 1:02d}'
+            + anim("x", lambda k: px(k) + 16) + "</text>"
+            + f'<text x="{x0 + 16:.1f}" y="{ly + lh - 38}" font-size="17" fill="{PAPER}" font-weight="600" letter-spacing="-0.3">{escape(a["name"])}'
+            + anim("x", lambda k: px(k) + 16) + "</text>"
+            + f'<text x="{x0 + 16:.1f}" y="{ly + lh - 18}" font-size="12" fill="{PAPER}" fill-opacity=".65" opacity="0">{escape(a["type"])}'
+            + anim("x", lambda k: px(k) + 16) + anim("opacity", active, "{}") + "</text>"
+            + "</g>"
+        )
+        figs = ""
+        for j, (v, unit_, label) in enumerate(a["figures"]):
+            fx = 440 + j * 180
+            unit_span = f'<tspan font-size="15" fill-opacity=".62" dx="5">{escape(unit_)}</tspan>' if unit_ else ""
+            figs += (
+                f'<text x="{fx}" y="{ly + lh + 82}" font-size="30" fill="{PAPER}" font-weight="500" letter-spacing="-0.6">{escape(v)}{unit_span}</text>'
+                + text(fx, ly + lh + 104, label, 12, PAPER, 400, 0.5)
+            )
+        details += (
+            f'<g opacity="0">'
+            + anim("opacity", active, "{}")
             + text(W - 40, 56, f"{i + 1:02d} / {n:02d}", 12, PAPER, 500, 0.62, track=1.2, anchor="end")
-            + text(tx, py + 26, a["name"], 30, PAPER, 500, track=-0.6)
-            + text(tx, py + 54, a["type"], 15, PAPER, 400, 0.62)
-            + text(tx, py + 76, a["access"], 13, PAPER, 400, 0.5)
+            + text(lx, ly + lh + 72, a["name"], 24, PAPER, 500, track=-0.5)
+            + text(lx, ly + lh + 96, a["type"], 14, PAPER, 400, 0.62)
+            + text(lx, ly + lh + 116, a["access"], 12, PAPER, 400, 0.5)
             + figs
             + "</g>"
         )
-    gap = 8
-    bw = (W - 80 - gap * (n - 1)) / n
-    bars = "".join(
-        f'<rect x="{40 + i * (bw + gap):.1f}" y="{h - 44}" width="{bw:.1f}" height="2" fill="{PAPER}" fill-opacity=".16"/>'
-        f'<rect class="b" style="animation-delay:{i * hold}s" x="{40 + i * (bw + gap):.1f}" y="{h - 44}" width="{bw:.1f}" height="2" fill="{PAPER}"/>'
-        for i in range(n)
-    )
-    f = 0.5 / cycle * 100
-    s = hold / cycle * 100
-    style = (
-        f".s{{opacity:0;animation:show {cycle}s infinite both}}"
-        f"@keyframes show{{0%{{opacity:0}}{f:.2f}%{{opacity:1}}{s - f:.2f}%{{opacity:1}}{s:.2f}%{{opacity:0}}100%{{opacity:0}}}}"
-        f".b{{transform-box:fill-box;transform-origin:left;transform:scaleX(0);animation:fill {cycle}s linear infinite both}}"
-        f"@keyframes fill{{0%{{transform:scaleX(0)}}{s:.2f}%{{transform:scaleX(1)}}{s + 0.01:.2f}%{{transform:scaleX(0)}}100%{{transform:scaleX(0)}}}}"
-        "@media (prefers-reduced-motion:reduce){.s,.b{animation:none}.s:first-of-type{opacity:1}}"
+    defs = (
+        '<defs><linearGradient id="shade" x1="0" x2="0" y1="0" y2="1">'
+        f'<stop offset=".45" stop-color="{ABYSS}" stop-opacity="0"/><stop offset="1" stop-color="{ABYSS}" stop-opacity=".88"/>'
+        "</linearGradient></defs>"
     )
     body = (
-        f'<rect width="{W}" height="{h}" fill="{ABYSS}"/>'
+        defs
+        + f'<rect width="{W}" height="{h}" fill="{ABYSS}"/>'
         + kicker(40, 56, "Fleet", PAPER)
         + text(40, 112, "The vessel that fits the scope", 40, PAPER, 500, track=-1)
-        + "".join(slides)
-        + bars
+        + panels
+        + f'<line x1="{lx}" x2="{W - 40}" y1="{ly + lh + 32}" y2="{ly + lh + 32}" stroke="{PAPER}" stroke-opacity=".16"/>'
+        + details
     )
-    write("fleet.svg", svg(h, body, style))
+    write("fleet.svg", svg(h, body))
+
+
+# ---------------------------------------------------------------- capabilities
+# Each card is a small Seaberg poster, as on the site: paper above the line,
+# abyss below, and the object across it in ink dots above and bone dots below.
+# In turn, each card's line rises and its deep turns cobalt, as on hover.
+
+CAPS = [
+    ("subsea-offshore-engineering", "Subsea & Offshore Engineering", "Bridging concept to execution with studies, installation analysis and operational planning."),
+    ("construction-installation", "Construction & Installation", "Subsea structure installation and light construction, supported by a 250 t active-heave crane."),
+    ("inspection-maintenance-repair", "Inspection, Maintenance & Repair", "ROV-supported IMR campaigns that keep subsea infrastructure inspected, serviced and online."),
+    ("offshore-wind-engineering", "Offshore Wind Engineering", "Cable and foundation support, walk-to-work and survey for offshore wind developments."),
+    ("decommissioning-recovery", "Decommissioning & Recovery", "Safe recovery, recycling and seabed clean-up at the end of an asset's working life."),
+]
+
+
+def mask_png(path):
+    a = np.asarray(Image.open(path))[..., -1]
+    buf = io.BytesIO()
+    Image.fromarray(((a > 0) * 255).astype("uint8")).convert("1").save(buf, "PNG", optimize=True)
+    return "data:image/png;base64," + base64.b64encode(buf.getvalue()).decode()
+
+
+def capabilities():
+    cols, gap, top = 3, 16, 136
+    cw = (W - 80 - gap * (cols - 1)) / cols
+    ch = cw * 5 / 4
+    h = round(top + 2 * ch + gap + 40)
+    slot, rise = 3.0, 0.7
+    cycle = slot * len(CAPS)
+    plates = LANDING / "public/img/capabilities/plates"
+    cards = ""
+    for i, (slug, title, body) in enumerate(CAPS):
+        x = 40 + (i % cols) * (cw + gap)
+        y = top + (i // cols) * (ch + gap)
+        l0, l1 = y + ch * 0.382, y + ch * 0.34
+        t0 = i * slot
+        times = sorted({0.0, t0, t0 + rise, t0 + slot - rise, t0 + slot, cycle})
+        at = lambda t: 1 if t0 + rise <= t <= t0 + slot - rise else 0
+        keys = [t / cycle for t in times]
+        up = [at(t) for t in times]
+        spl = [PANEL_EASE] * (len(times) - 1)
+        line = lambda: [l1 if u else l0 for u in up]
+        an = lambda attr, vals, fmt="{:.1f}": smil(attr, keys, vals, cycle, spl, fmt)
+        above, below = mask_png(plates / f"{slug}-above.png"), mask_png(plates / f"{slug}-below.png")
+        title_lines = wrap(title, 19, cw * 0.58)
+        body_lines = wrap(body, 13, cw - 44 - 44)
+        shift = an("transform", [f"0 {(l1 - l0) if u else 0:.1f}" for u in up], "{}").replace(
+            "<animate ", '<animateTransform type="translate" '
+        )
+        cards += (
+            f'<mask id="ma{i}"><image x="{x:.1f}" y="{y:.1f}" width="{cw:.1f}" height="{ch:.1f}" href="{above}"/></mask>'
+            f'<mask id="mb{i}"><image x="{x:.1f}" y="{y:.1f}" width="{cw:.1f}" height="{ch:.1f}" href="{below}"/></mask>'
+            f'<clipPath id="ka{i}"><rect x="{x:.1f}" y="{y:.1f}" width="{cw:.1f}" height="{l0 - y:.1f}">{an("height", [v - y for v in line()])}</rect></clipPath>'
+            f'<clipPath id="kb{i}"><rect x="{x:.1f}" y="{l0:.1f}" width="{cw:.1f}" height="{y + ch - l0:.1f}">{an("y", line())}{an("height", [y + ch - v for v in line()])}</rect></clipPath>'
+            f'<rect x="{x:.1f}" y="{y:.1f}" width="{cw:.1f}" height="{ch:.1f}" fill="{PAPER}"/>'
+            f'<rect x="{x:.1f}" y="{l0:.1f}" width="{cw:.1f}" height="{y + ch - l0:.1f}" fill="{ABYSS}">'
+            + an("y", line()) + an("height", [y + ch - v for v in line()])
+            + an("fill", [COBALT if u else ABYSS for u in up], "{}")
+            + "</rect>"
+            f'<g clip-path="url(#ka{i})"><rect x="{x:.1f}" y="{y:.1f}" width="{cw:.1f}" height="{ch:.1f}" fill="{INK}" mask="url(#ma{i})"/></g>'
+            f'<g clip-path="url(#kb{i})"><rect x="{x:.1f}" y="{y:.1f}" width="{cw:.1f}" height="{ch:.1f}" fill="{PAPER}" mask="url(#mb{i})"/></g>'
+            + text(x + 22, y + 34, f"{i + 1:02d}", 12, INK, 500, 0.5, track=1.2)
+            + "<g>" + shift
+            + "".join(
+                text(x + 22, l0 - 18 - (len(title_lines) - 1 - k) * 22, t_, 19, INK, 500, track=-0.4)
+                for k, t_ in enumerate(title_lines)
+            )
+            + "</g>"
+            + "".join(
+                text(x + 22, y + ch - 24 - (len(body_lines) - 1 - k) * 18, t_, 13, PAPER, 400, 0.62)
+                for k, t_ in enumerate(body_lines)
+            )
+            + f'<g transform="translate({x + cw - 22 - 34:.1f} {y + ch - 22 - 34:.1f})">'
+            f'<rect width="34" height="34" fill="none" stroke="{PAPER}" stroke-opacity=".16"/>'
+            f'<path d="M11 17h12M18 12l5 5-5 5" fill="none" stroke="{PAPER}" stroke-width="1.4"/></g>'
+        )
+    # The sixth tile is Seaberg itself, so cobalt.
+    x, y = 40 + 2 * (cw + gap), top + ch + gap
+    dots = "".join(
+        f'<circle cx="{cx}" cy="{cy}" r="{r}"/>'
+        for r, cy in [(3.6, 21.2), (3.689, 35.6), (4.299, 50), (5.004, 64.4), (5.76, 78.8)]
+        for cx in [26.5, 40.9, 55.3, 69.7, 84.1]
+    )
+    one_body = wrap("The vessel, the ROVs, the survey spread and the engineering, held by Seaberg from quay to seabed.", 13, cw - 60)
+    cards += (
+        f'<rect x="{x:.1f}" y="{y:.1f}" width="{cw:.1f}" height="{ch:.1f}" fill="{COBALT}"/>'
+        f'<svg x="{x + 22:.1f}" y="{y + 26:.1f}" width="56" height="54" viewBox="20.74 17.6 69.12 66.96" fill="{PAPER}">{dots}</svg>'
+        + text(x + 22, y + ch - 150, "Five disciplines.", 30, PAPER, 500, track=-0.8)
+        + text(x + 22, y + ch - 116, "One contract.", 30, PAPER, 500, track=-0.8)
+        + "".join(text(x + 22, y + ch - 80 + k * 18, t_, 13, PAPER, 400, 0.8) for k, t_ in enumerate(one_body))
+    )
+    body = (
+        f'<rect width="{W}" height="{h}" fill="#E4E1DA"/>'
+        + kicker(40, 64, "Capabilities", INK)
+        + text(40, 104, "What we are capable of", 34, INK, 500, track=-0.8)
+        + cards
+    )
+    write("capabilities.svg", svg(h, body))
 
 
 # ---------------------------------------------------------------- values
@@ -403,5 +553,6 @@ def locations():
 if __name__ == "__main__":
     hero()
     fleet()
+    capabilities()
     values()
     locations()
