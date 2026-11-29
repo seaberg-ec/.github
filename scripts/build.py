@@ -284,11 +284,11 @@ def fleet():
         f'<rect class="b" style="animation-delay:{i * hold}s" x="{40 + i * (bw + gap):.1f}" y="{h - 44}" width="{bw:.1f}" height="2" fill="{PAPER}"/>'
         for i in range(n)
     )
-    f = 3 / cycle * 100
+    f = 0.5 / cycle * 100
     s = hold / cycle * 100
     style = (
         f".s{{opacity:0;animation:show {cycle}s infinite both}}"
-        f"@keyframes show{{0%{{opacity:0}}{f:.2f}%{{opacity:1}}{s:.2f}%{{opacity:1}}{s + f:.2f}%{{opacity:0}}100%{{opacity:0}}}}"
+        f"@keyframes show{{0%{{opacity:0}}{f:.2f}%{{opacity:1}}{s - f:.2f}%{{opacity:1}}{s:.2f}%{{opacity:0}}100%{{opacity:0}}}}"
         f".b{{transform-box:fill-box;transform-origin:left;transform:scaleX(0);animation:fill {cycle}s linear infinite both}}"
         f"@keyframes fill{{0%{{transform:scaleX(0)}}{s:.2f}%{{transform:scaleX(1)}}{s + 0.01:.2f}%{{transform:scaleX(0)}}100%{{transform:scaleX(0)}}}}"
         "@media (prefers-reduced-motion:reduce){.s,.b{animation:none}.s:first-of-type{opacity:1}}"
