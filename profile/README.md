@@ -1,36 +1,15 @@
 <p>
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="seaberg-logo-white.svg">
-    <img src="seaberg-logo.svg" alt="Seaberg Engineering & Construction" width="320">
+    <source media="(prefers-color-scheme: dark)" srcset="seaberg-lockup-bone.svg">
+    <img src="seaberg-lockup-ink.svg" alt="Seaberg" width="300">
   </picture>
 </p>
 
-Offshore project integrator in the Black Sea and the Eastern Mediterranean.
+<a href="https://seaberg-ec.com/en"><img src="hero.webp" width="100%" alt="Built on expertise. Anchored in trust. Offshore and subsea construction, subsea IMR and renewables services, above and below the surface."></a>
+<a href="https://seaberg-ec.com/en/fleet"><img src="fleet.svg" width="100%" alt="The vessel that fits the scope: Normand Jarstein, Normand Mermaid, 150Te OCV and DRIX, each under a single contract with the client."></a>
+<a href="https://seaberg-ec.com/en/capabilities"><img src="capabilities.webp" width="100%" alt="Capabilities: subsea and offshore engineering, construction and installation, inspection, maintenance and repair, offshore wind engineering, decommissioning and recovery."></a>
+<a href="https://seaberg-ec.com/en/partners"><img src="partners.webp" width="100%" alt="15 specialist partners, one contract."></a>
+<a href="https://seaberg-ec.com/en/projects"><img src="projects.webp" width="100%" alt="Subsea support in 2,163 m of water at the Sakarya gas field, Black Sea, Türkiye."></a>
+<a href="https://seaberg-ec.com/en"><img src="contact.webp" width="100%" alt="One contract. Every depth. Offices in Amsterdam, Haugesund and Stavanger, and Filyos."></a>
 
-## Projects rarely fail on engineering. They fail at the handovers
-
-Seaberg charters the vessel, brings in the ROV, survey and engineering partners, and holds all of it under one contract with the client.
-
-<img src="normand-jarstein.jpg" alt="The Normand Jarstein at sea, seen from the air" width="100%">
-
-### Normand Jarstein
-
-| 250 t | 3,000 m | 1,230 m² | 2 × work-class | 110 |
-|:--|:--|:--|:--|:--|
-| AHC crane | Working depth | Free deck | ROVs | POB |
-
-DP2 subsea construction and IMR vessel, owned by Solstad Offshore and chartered from Reach Subsea.
-
-### What we do
-
-Engineering · Construction and installation · IMR and survey · Offshore wind · Decommissioning and recovery
-
-### Now
-
-Sakarya gas field, Black Sea. The Normand Jarstein, two work-class ROVs and a survey team under one charter, in 2,163 m of water.
-
----
-
-Amsterdam · Stavanger · Istanbul · Ankara
-
-[seaberg-ec.com](https://seaberg-ec.com) · info@seaberg-ec.com
+<p align="center"><a href="https://seaberg-ec.com/en">seaberg-ec.com</a> · <a href="mailto:info@seaberg-ec.com">info@seaberg-ec.com</a></p>
